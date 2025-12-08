@@ -8,4 +8,6 @@ rhel_eus_repos:
   - rhel-9-for-x86_64-supplementary-eus-rpms
   - codeready-builder-for-rhel-9-x86_64-eus-rpms
 
+rhel_eus_disable_repos: []
+
 rhel_set_release: False

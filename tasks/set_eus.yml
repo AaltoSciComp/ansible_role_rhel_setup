@@ -3,12 +3,30 @@
 - name: Set RHSM release version
   community.general.rhsm_release:
     release: "{{ rhel_release }}"
+  register: command_result
+  failed_when: command_result.rc != 0 and command_result.rc != 78 # doesn't work in a container... next line takes care of it
   when: rhel_release is defined
 
+- name: Ensure /etc/dnf/vars directory exists
+  ansible.builtin.file:
+    path: "/etc/dnf/vars"
+    state: directory
+    mode: '0755'
+  when: rhel_release is defined
 
-- name: Enable the repositories
-  community.general.rhsm_repository:
-    name: "{{ item }}"
-    state: enabled
-  loop: "{{ rhel_eus_repos }}"
-  when: rhel_eus_repos is defined
+- name: Write rhel_release to /etc/dnf/vars/releasever
+  ansible.builtin.lineinfile:
+    path: "/etc/dnf/vars/releasever"
+    line: "{{ rhel_release }}"
+    create: true
+  when: rhel_release is defined
+
+- name: Enable the EUS repositories
+  ansible.builtin.command:
+    cmd: dnf config-manager --set-enabled  {{ rhel_eus_repos         | join(',') }}
+  when: rhel_release is defined and rhel_eus_repos is defined
+
+- name: Disable the non-EUS repositories
+  ansible.builtin.command:
+    cmd: dnf config-manager --set-disabled {{ rhel_eus_disable_repos | join(',') }}
+  when: rhel_release is defined and rhel_eus_disable_repos is defined
