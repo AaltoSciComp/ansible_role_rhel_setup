@@ -4,8 +4,9 @@
   community.general.rhsm_release:
     release: "{{ rhel_release }}"
   register: command_result
-  failed_when: command_result.rc != 0 and command_result.rc != 78 # doesn't work in a container... next line takes care of it
+  ignore_errors: true
   when: rhel_release is defined
+  tags: ["rhel"]
 
 - name: Ensure /etc/dnf/vars directory exists
   ansible.builtin.file:
@@ -13,6 +14,7 @@
     state: directory
     mode: '0755'
   when: rhel_release is defined
+  tags: ["rhel"]
 
 - name: Write rhel_release to /etc/dnf/vars/releasever
   ansible.builtin.lineinfile:
@@ -20,13 +22,22 @@
     line: "{{ rhel_release }}"
     create: true
   when: rhel_release is defined
+  tags: ["rhel"]
 
 - name: Enable the EUS repositories
   ansible.builtin.command:
-    cmd: dnf config-manager --set-enabled  {{ rhel_eus_repos         | join(',') }}
+  #  cmd: dnf config-manager --set-enabled  {{ rhel_eus_repos         | join(',') }}
+    cmd: dnf config-manager --set-enabled  {{ item }}
   when: rhel_release is defined and rhel_eus_repos is defined
+  ignore_errors: true
+  loop: "{{ rhel_eus_repos }}"
+  tags: ["rhel"]
 
 - name: Disable the non-EUS repositories
   ansible.builtin.command:
-    cmd: dnf config-manager --set-disabled {{ rhel_eus_disable_repos | join(',') }}
+  #  cmd: dnf config-manager --set-disabled {{ rhel_eus_disable_repos | join(',') }}
+    cmd: dnf config-manager --set-disabled {{ item }}
   when: rhel_release is defined and rhel_eus_disable_repos is defined
+  ignore_errors: true
+  loop: "{{ rhel_eus_disable_repos }}"
+  tags: ["rhel"]
