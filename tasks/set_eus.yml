@@ -5,7 +5,7 @@
     release: "{{ rhel_release }}"
   register: command_result
   ignore_errors: true
-  when: rhel_release is defined
+  when: rhel_release is defined and 'podman' not in ansible_connection
   tags: ["rhel"]
 
 - name: Ensure /etc/dnf/vars directory exists
