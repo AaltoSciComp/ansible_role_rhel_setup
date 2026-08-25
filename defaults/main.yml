@@ -11,3 +11,5 @@ rhel_eus_repos:
 rhel_eus_disable_repos: []
 
 rhel_set_release: False
+
+rhel_use_satellite: True

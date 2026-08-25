@@ -5,6 +5,7 @@
     name: "{{ satellite_rpm }}"
     state: present
     disable_gpg_check: true
+  when: rhel_use_satellite
 
 - name: Check the node registration status
   command: /usr/sbin/subscription-manager list
@@ -50,7 +51,7 @@
   - name: Attach the server to satellite
     command: subscription-manager attach
 
-  when: (not is_subscribed) and (not subscription_is_backed_up)
+  when: (not is_subscribed) and (not subscription_is_backed_up) and (rhel_use_satellite)
 
 
 
