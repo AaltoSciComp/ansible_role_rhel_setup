@@ -1,11 +1,60 @@
 ---
 
-- name: Install needed Certs for satellite
-  ansible.builtin.dnf:
-    name: "{{ satellite_rpm }}"
-    state: present
-    disable_gpg_check: true
+- name: Check if we are still connected to old satellite
+  ansible.builtin.command: "rpm -q '{{ rhel_old_rpm }}'"
+  register: old_katello_rpm
+  changed_when: false
+  failed_when: false
   when: rhel_use_satellite
+
+- name: unsubscribe from old satellite
+  when: rhel_use_satellite and old_katello_rpm.rc == 0
+  block:
+
+  - name: Download new satellite rpm
+    ansible.builtin.get_url:
+      url: "{{ rhel_rpm_url }}"
+      dest: "/tmp/{{ rhel_rpm_file }}"
+      mode: "0644"
+      validate_certs: false         # ignore/self-signed certs
+      force: true                   # overwrite if exists (optional)
+      timeout: 60
+      headers:
+        User-Agent: "ansible-get_url"
+
+  - name: Unsubscribe the server from the old satellite
+    command: subscription-manager unregister
+
+    register: command_output
+    failed_when: command_output.rc != 0 and command_output.rc != 1
+
+  - name: Uninstall old Certs for satellite
+    ansible.builtin.dnf:
+      name: "{{ rhel_old_rpm }}"
+      state: absent
+
+  - name: Install needed Certs for satellite
+    ansible.builtin.dnf:
+      name: "/tmp/{{ rhel_rpm_file }}"
+      state: present
+      disable_gpg_check: true
+
+  - name: remove registration files from backup
+    ansible.builtin.file:
+      path: "{{ item }}"
+    with_fileglob:
+      - "files/nodes/{{ inventory_hostname }}/rhel_registration/entitlement/*"
+      - "files/nodes/{{ inventory_hostname }}/rhel_registration/consumer/*"
+    delegate_to: localhost
+
+
+
+#- name: Install needed Certs for satellite
+#  ansible.builtin.dnf:
+#    name: "{{ rhel_rpm_url }}"
+#    state: present
+#    disable_gpg_check: true
+#  when: rhel_use_satellite
 
 - name: Check the node registration status
   command: /usr/sbin/subscription-manager list

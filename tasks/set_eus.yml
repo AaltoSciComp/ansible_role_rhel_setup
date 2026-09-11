@@ -17,10 +17,9 @@
   tags: ["rhel"]
 
 - name: Write rhel_release to /etc/dnf/vars/releasever
-  ansible.builtin.lineinfile:
-    path: "/etc/dnf/vars/releasever"
-    line: "{{ rhel_release }}"
-    create: true
+  ansible.builtin.copy:
+    dest: "/etc/dnf/vars/releasever"
+    content: "{{ rhel_release }}"
   when: rhel_release is defined
   tags: ["rhel"]
 
