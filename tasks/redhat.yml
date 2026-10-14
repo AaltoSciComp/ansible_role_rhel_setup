@@ -93,6 +93,23 @@
   block:
 
 
+  - name: Download new satellite rpm
+    ansible.builtin.get_url:
+      url: "{{ rhel_rpm_url }}"
+      dest: "/tmp/{{ rhel_rpm_file }}"
+      mode: "0644"
+      validate_certs: false         # ignore/self-signed certs
+      force: true                   # overwrite if exists (optional)
+      timeout: 60
+      headers:
+        User-Agent: "ansible-get_url"
+
+  - name: Install needed Certs for satellite
+    ansible.builtin.dnf:
+      name: "/tmp/{{ rhel_rpm_file }}"
+      state: present
+      disable_gpg_check: true
+
   - name: Subscribe the server to satellite
     command: subscription-manager register --org="{{ satellite_org }}" --activationkey="{{ satellite_key }}" --force
     failed_when: command_output.rc != 0 and command_output.rc != 1
